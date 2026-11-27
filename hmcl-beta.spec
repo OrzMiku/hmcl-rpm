@@ -1,5 +1,5 @@
 Name:           hmcl-beta
-Version:        3.18.0.368
+Version:        3.18.0.369
 Release:        2%{?dist}
 Summary:        A Minecraft Launcher which is multi-functional, cross-platform and popular.
 
@@ -99,6 +99,7 @@ desktop-file-validate %{buildroot}%{_datadir}/applications/%{name}.desktop
 
 
 %changelog
+* Fri Nov 27 2026 OrzMiku <miku@ecy.pink> - 3.18.0.369-1
 * Thu Nov 26 2026 OrzMiku <miku@ecy.pink> - 3.18.0.368-1
 * Wed Nov 18 2026 OrzMiku <miku@ecy.pink> - 3.18.0.367-1
 * Sun Nov 15 2026 OrzMiku <miku@ecy.pink> - 3.18.0.366-1
