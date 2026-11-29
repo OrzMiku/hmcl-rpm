@@ -37,19 +37,22 @@ jobs:
         run: |
           set -euo pipefail
 
-          # --paginate merges every page, so the newest stable is never missed
-          # behind hundreds of beta releases (HMCL has 300+ releases).
+          # The launcher's stable channel can promote a GitHub prerelease.
+          stable_version="$(
+            curl --fail --silent --show-error --location --retry 3 --max-time 30 \
+              'https://git.hmcl.net/Glavo/hmcl-update/raw/branch/main/update.json' |
+              jq -er '.stable.version | if type == "string" and test("^[0-9]+\\.[0-9]+\\.[0-9]+$") then . else error("Invalid HMCL stable channel version") end'
+          )"
+
+          # GitHub returns one array per page; select the first beta across all pages.
           gh api --paginate \
             'repos/HMCL-dev/HMCL/releases?per_page=100' \
             > "$RUNNER_TEMP/hmcl-releases.json"
-
-          # Newest tag matching $1 (anchored regex), optionally restricted by the
-          # release prerelease flag ($2: true / false / null = don't care).
-          latest() {
-            jq -r --arg pattern "$1" --argjson prerelease "$2" \
-              '[.[] | select(.draft == false) | select($prerelease == null or .prerelease == $prerelease) | .tag_name | select(test($pattern))][0] | ltrimstr("v")' \
+          beta_version="$(
+            jq -rs 'first(.[][] | select(.draft == false) | .tag_name |
+              select(test("^v[0-9]+\\.[0-9]+\\.[0-9]+\\.[0-9]+$")) | ltrimstr("v"))' \
               "$RUNNER_TEMP/hmcl-releases.json"
-          }
+          )"
 
           changed=()
           update_spec() {
@@ -75,11 +78,8 @@ jobs:
             changed+=("$spec")
           }
 
-          # Stable: newest non-prerelease 3-component tag (upstream marks release
-          # candidates as prereleases, so an RC must never become the "stable").
-          update_spec hmcl-stable.spec "$(latest '^v[0-9]+\.[0-9]+\.[0-9]+$' false)"
-          # Beta: newest 4-component tag (all beta tags are prereleases upstream).
-          update_spec hmcl-beta.spec "$(latest '^v[0-9]+\.[0-9]+\.[0-9]+\.[0-9]+$' null)"
+          update_spec hmcl-stable.spec "$stable_version"
+          update_spec hmcl-beta.spec "$beta_version"
 
           build_specs=("${changed[@]}")
           if [[ ${#build_specs[@]} -eq 0 && "${FORCE_BUILD}" == "true" ]]; then

@@ -43,10 +43,9 @@ This repository packages [HMCL](https://github.com/HMCL-dev/HMCL) (Hello Minecra
 
 - The workflow runs every 6 hours (cron `17 */6 * * *`) and on `workflow_dispatch`.
 - `workflow_dispatch` has a `force-build` input that rebuilds the current specs in COPR even when upstream did not change.
-- It fetches the GitHub releases API with `gh api --paginate` (merging all pages — HMCL has 300+ releases, so a single page of 100 would silently miss an old stable).
-- Stable updates come from the newest tag matching `^v[0-9]+\.[0-9]+\.[0-9]+$` that is **not** marked as a prerelease (upstream marks RCs as prereleases).
-- Beta updates come from the newest tag matching `^v[0-9]+\.[0-9]+\.[0-9]+\.[0-9]+$` (all beta tags are prereleases upstream).
-- It refuses to downgrade a package and validates that upstream versions look like numeric dotted versions; a missing match is logged and skipped instead of failing the run.
+- Stable follows `stable.version` in [HMCL's official update manifest](https://git.hmcl.net/Glavo/hmcl-update/src/branch/main/update.json). It requires a three-component version and fails if the stable manifest cannot be read or validated. The GitHub prerelease flag and the manifest's stable-preview channel do not select the stable RPM.
+- Beta still follows the newest non-draft four-component GitHub release. The workflow reads all API pages and selects one tag across them; a missing beta match is logged and skipped.
+- The workflow refuses to downgrade either package.
 - When versions change, it:
   1. Updates `Version:` in the matching spec.
   2. Adds a `%changelog` entry.

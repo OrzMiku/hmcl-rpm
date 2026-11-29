@@ -29,7 +29,7 @@ Stable and beta keep separate runtime data (`~/.local/share/hmcl/local-stable` v
 
 [.github/workflows/update.yml](.github/workflows/update.yml) runs every 6 hours:
 
-1. Fetches all HMCL GitHub releases and picks the newest matching version for each channel (stable: non-prerelease `3.x.y`; beta: `3.x.y.NNN`).
+1. Reads `stable.version` from the [official HMCL update manifest](https://git.hmcl.net/Glavo/hmcl-update/src/branch/main/update.json). Beta still follows the newest non-draft `3.x.y.NNN` GitHub release.
 2. Bumps `Version:` in the spec files and adds a `%changelog` entry.
 3. Builds in COPR and waits for the result.
 4. Commits the bump only if the build succeeded — a broken update never lands silently.
